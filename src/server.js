@@ -4,7 +4,8 @@ import express from 'express'
 import { OAuth2Client } from 'google-auth-library'
 import jwt from 'jsonwebtoken'
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
-import { loadData, saveData } from './store.js'
+import { loadData, saveData, upsertPets } from './store.js'
+import { petFromSheetRow } from './sheetImport.js'
 
 const app = express()
 const port = Number(process.env.PORT || 4000)
@@ -81,6 +82,27 @@ function matchesFor(data, userId) {
 }
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'pawmatch-backend' }))
+
+const secretOk = (given) => {
+  const want = Buffer.from(process.env.IMPORT_SECRET || "");
+  const got = Buffer.from(String(given || ""));
+  return (
+    want.length > 0 && want.length === got.length && timingSafeEqual(want, got)
+  );
+};
+
+app.post("/api/admin/pets/import", async (req, res, next) => {
+  try {
+    if (!secretOk(req.headers["x-import-secret"]))
+      return res.status(401).json({ error: "Unauthorized." });
+    const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+    const pets = rows.map(petFromSheetRow).filter(Boolean);
+    await upsertPets(pets);
+    res.json({ imported: pets.length });
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.post('/api/auth/register', async (req, res, next) => {
   try {

@@ -271,6 +271,17 @@ export async function saveData(data) {
   }
 }
 
+export async function upsertPets(pets) {
+  await ensureInitialized();
+  for (const pet of pets) {
+    await pool.query(
+      `INSERT INTO pets (id, data) VALUES ($1, $2)
+       ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`,
+      [pet.id, pet],
+    );
+  }
+}
+
 export async function closePool() {
   await pool.end();
 }
