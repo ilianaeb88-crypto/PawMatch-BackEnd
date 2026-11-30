@@ -3,6 +3,15 @@ import { createHash } from "node:crypto";
 const DRIVE_ID = /(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{20,})/;
 const text = (v) => String(v ?? "").trim();
 const yes = (v) => /^(y|yes|true)\b/i.test(text(v));
+// Yes -> true, No -> false, blank or anything else -> null (shown as "Unknown").
+const yesNo = (v) =>
+  /^(y|yes|true|spayed|neutered)\b/i.test(text(v)) ? true
+    : /^(n|no|false)\b/i.test(text(v)) ? false
+    : null;
+
+// Finds a column by pattern, so small wording changes in the form don't break the import.
+const column = (row, pattern) =>
+  row[Object.keys(row).find((key) => pattern.test(key))];
 
 // Form uploads arrive as one cell of comma-separated Drive links.
 export function driveImageUrls(cell) {
@@ -57,7 +66,8 @@ export function petFromSheetRow(row) {
     personality: /reserved|shy/i.test(text(row["Social or Reserved?"]))
       ? "reserved"
       : "social",
-    fixed: null,
+    fixed: yesNo(column(row, /spay|neuter/i)),
+    vaccinated: yesNo(column(row, /vaccin/i)),
     barking: isDog
       ? yes(row["Is Barking Excessive? (Answer Only if Dog)"])
       : null,
@@ -68,7 +78,9 @@ export function petFromSheetRow(row) {
     akcGroup: isDog ? text(row["AKC Group? (Answer Only if Dog)"]) : "",
     image: images[0] || "",
     images,
-    description: `${name} is a ${animal.toLowerCase()} looking for a loving home.`,
+    description:
+      text(column(row, /\bbio\b|description|about/i)) ||
+      `${name} is a ${animal.toLowerCase()} looking for a loving home.`,
     // server.js calls shelter.name.toLowerCase(), so this must always exist
     shelter: {
       name: text(row["Shelter Name:"]) || "Independent",
