@@ -22,6 +22,17 @@ export function driveImageUrls(cell) {
     .map((id) => `https://drive.google.com/thumbnail?id=${id}&sz=w1000`);
 }
 
+// One form answer covers both: "Both", "Dogs", "Cats" or "Neither". Blank -> unknown.
+function friendlyWithPets(v) {
+  const s = text(v).toLowerCase();
+  if (!s) return { friendlyWithDogs: null, friendlyWithCats: null };
+  const both = /both/.test(s);
+  return {
+    friendlyWithDogs: both || /dog/.test(s),
+    friendlyWithCats: both || /cat/.test(s),
+  };
+}
+
 // Must produce the same slugs the questionnaire uses, or match scores break.
 function activitySlug(v) {
   const s = text(v).toLowerCase();
@@ -68,6 +79,8 @@ export function petFromSheetRow(row) {
       : "social",
     fixed: yesNo(column(row, /spay|neuter/i)),
     vaccinated: yesNo(column(row, /vaccin/i)),
+    ...friendlyWithPets(column(row, /friendly.*(dog|cat)/i)),
+    friendlyWithChildren: yesNo(column(row, /friendly.*child/i)),
     barking: isDog
       ? yes(row["Is Barking Excessive? (Answer Only if Dog)"])
       : null,
