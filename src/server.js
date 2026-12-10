@@ -10,7 +10,8 @@ import { petFromSheetRow } from './sheetImport.js'
 const app = express()
 const port = Number(process.env.PORT || 4000)
 const jwtSecret = process.env.JWT_SECRET || 'local-development-secret'
-const googleClientId = process.env.GOOGLE_CLIENT_ID || ''
+// A Google OAuth client ID is public (it also ships in the frontend), so it can live here as a fallback.
+const googleClientId = process.env.GOOGLE_CLIENT_ID || '368356719073-v6ebkoe3qtausgn65acq0mpb9n2e1r7d.apps.googleusercontent.com'
 const googleClient = new OAuth2Client(googleClientId)
 const corsOrigins = (process.env.CORS_ORIGIN || 'https://findpawmatch.netlify.app,http://localhost:5173')
   .split(',')
